@@ -1,36 +1,116 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Claude Orchestrator Template
 
-## Getting Started
+Bộ template để setup hệ thống AI orchestrator với Claude Code cho bất kỳ project nào.
 
-First, run the development server:
+## Bao gồm gì?
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+template/
+├── .claude/
+│   ├── agents/          # PM, Coder, Explorer, Reviewer, Debugger, Doc-writer, Solution Architect
+│   ├── commands/        # /bootstrap, /resume, /handoff, /learn, /commit, /pr, /review, ...
+│   ├── skills/          # orchestrate, wrap-up, write-*, explain, refactor, frontend-design, gitnexus
+│   └── settings.json    # Permissions, hooks, model env vars
+├── .agents/
+│   └── skills/
+│       └── frontend-design/   # Skill cho Codex, Gemini CLI, GitHub Copilot
+├── .project-info/
+│   ├── architecture_template.md
+│   ├── conventions_template.md
+│   ├── stack_template.md
+│   ├── onboarding_template.md
+│   └── patterns_template.md
+├── .project-manager/
+│   ├── README.md
+│   ├── status.md
+│   ├── tasks/           # backlog, in-progress, done
+│   ├── sessions/        # latest handoff note
+│   ├── logs/
+│   └── knowledge/       # decisions, blockers, context
+├── CLAUDE.md            # Project instructions (edit this!)
+└── AGENTS.md            # Mirror cho Codex/other tools (keep in sync)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Cách dùng
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Bước 1: Copy vào project
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp -r template/. /path/to/your-project/
+```
 
-## Learn More
+> Hoặc copy từng folder nếu project đã có `.claude/`.
 
-To learn more about Next.js, take a look at the following resources:
+### Bước 2: Điền thông tin vào CLAUDE.md
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Mở `CLAUDE.md` và điền:
+- Project name, type, status
+- Tech stack thực tế
+- Project structure
+- Coding conventions của team
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Bước 3: Bootstrap project intelligence
 
-## Deploy on Vercel
+Mở Claude Code trong project, chạy:
+```
+/bootstrap
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Lệnh này sẽ phân tích codebase và tạo ra:
+- `.project-info/architecture.md` — kiến trúc project
+- `.project-info/stack.md` — tech stack chi tiết
+- `.project-info/conventions/` — conventions theo domain
+- `.project-info/onboarding.md` — hướng dẫn onboarding
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Bước 4: Bắt đầu làm việc
+
+```
+@pm [yêu cầu của bạn]
+```
+
+PM sẽ tự routing đến agent phù hợp.
+
+---
+
+## Workflow cơ bản
+
+| Tình huống | Lệnh |
+|------------|------|
+| Mở session mới | `/resume` |
+| Implement feature | `@pm Implement [feature]` |
+| Fix bug | `@pm Fix [bug description]` |
+| Review code | `@pm Review recent changes` |
+| Commit | `/commit` |
+| Tạo PR | `/pr` |
+| Kết thúc session | `/handoff` |
+
+## Agents
+
+| Agent | Khi nào dùng |
+|-------|--------------|
+| `@pm` | Mọi lúc — đây là entry point duy nhất |
+| `@explorer` | PM tự gọi khi cần hiểu codebase |
+| `@coder` | PM tự gọi khi implement |
+| `@reviewer` | PM tự gọi khi review |
+| `@debugger` | PM tự gọi khi debug |
+
+## Yêu cầu
+
+- Claude Code (claude.ai/code)
+- (Optional) GitNexus: `npx gitnexus analyze` để index codebase cho graph search
+
+## MCP Tools
+
+File `.claude/settings.json` bật `.mcp.json` auto-discovery. Nếu dùng GitNexus:
+
+```json
+// .mcp.json
+{
+  "mcpServers": {
+    "gitnexus": {
+      "command": "npx",
+      "args": ["gitnexus", "mcp"]
+    }
+  }
+}
+```

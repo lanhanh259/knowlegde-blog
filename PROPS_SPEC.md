@@ -15,6 +15,7 @@
 | Rich Text Editor | Tiptap                            | Soạn thảo bài viết (bold, italic, màu, ảnh, link...)                 |
 | Lưu dữ liệu      | JSON file + Node.js `fs`          | Không dùng database, lưu tại `data/posts.json` và `data/topics.json` |
 | Drag & drop      | @dnd-kit/core + @dnd-kit/sortable | Kéo thả sắp xếp topic                                                |
+| Dark mode        | next-themes                       | Switch theme sáng/tối, tự nhớ lựa chọn qua localStorage              |
 | Format ngày      | date-fns                          | Hiển thị thời gian tương đối                                         |
 | ID generation    | uuid                              | Tạo id cho post và topic                                             |
 | Môi trường       | Local only (`npm run dev`)        | Không deploy, không cần server hay cloud                             |
@@ -39,7 +40,7 @@ npm install @tiptap/react @tiptap/pm @tiptap/starter-kit \
   @tiptap/extension-color @tiptap/extension-text-style \
   @tiptap/extension-underline @tiptap/extension-image \
   @tiptap/extension-link @dnd-kit/core @dnd-kit/sortable \
-  date-fns uuid dompurify @types/dompurify
+  date-fns uuid dompurify @types/dompurify next-themes
 ```
 
 ---
@@ -127,6 +128,54 @@ type AdminPageProps = {
 ---
 
 ## 🧩 Components
+
+### `<Header>` — Thanh điều hướng trên cùng
+
+```ts
+type HeaderProps = {
+  title?: string; // tên trang, default: "Kho Kiến Thức"
+  showAdminLink?: boolean; // hiển thị link "Quản lý" → /admin, default: true
+};
+```
+
+**Hiển thị:**
+
+- Bên trái: tên trang (`title`), click → về trang chủ `/`
+- Bên phải: link "Quản lý" (nếu `showAdminLink = true`) + nút switch theme
+
+**Dark mode switch:**
+
+- Dùng `useTheme()` từ `next-themes`
+- Icon mặt trời (☀️) khi đang ở light mode, icon mặt trăng (🌙) khi dark mode
+- Click toggle giữa `"light"` và `"dark"`
+- `next-themes` tự lưu vào localStorage, tự restore khi reload trang
+
+**Setup `next-themes` trong `app/layout.tsx`:**
+
+```tsx
+import { ThemeProvider } from "next-themes";
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="vi" suppressHydrationWarning>
+      <body>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <Header />
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+**Lưu ý:** Tailwind cần bật dark mode theo class. Thêm vào `tailwind.config.ts`:
+
+```ts
+darkMode: "class";
+```
+
+---
 
 ### `<PostCard>` — Card hiển thị 1 bài đăng
 
@@ -350,6 +399,7 @@ POST   /api/topics/reorder     → reorderTopics(body.ids)
 ├── types/
 │   └── index.ts
 ├── components/
+│   ├── Header.tsx
 │   ├── PostCard.tsx
 │   ├── SearchBar.tsx
 │   ├── TopicFilter.tsx
@@ -370,3 +420,5 @@ POST   /api/topics/reorder     → reorderTopics(body.ids)
 └── styles/
     └── globals.css
 ```
+
+---

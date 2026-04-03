@@ -1,98 +1,156 @@
-@AGENTS.md
+# Project Instructions
 
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
+## Project Overview
 
-This project is indexed by GitNexus as **my-knowledge-blog** (15 symbols, 6 relationships, 0 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+**Project Name:** [Tên project]
+**Type:** [Web App / API / Mobile / Library]
+**Status:** Active
 
-> If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
+## Tech Stack
 
-## Always Do
+- **Language:** [TypeScript / Python / Java / ...]
+- **Framework:** [Next.js / FastAPI / Spring / ...]
+- **Database:** [PostgreSQL / MongoDB / N/A]
+- **Testing:** [Jest / Pytest / JUnit / ...]
+- **Package Manager:** [npm / yarn / pnpm / pip / ...]
 
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `gitnexus_impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `gitnexus_detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `gitnexus_query({query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `gitnexus_context({name: "symbolName"})`.
+## Project Structure
 
-## When Debugging
-
-1. `gitnexus_query({query: "<error or symptom>"})` — find execution flows related to the issue
-2. `gitnexus_context({name: "<suspect function>"})` — see all callers, callees, and process participation
-3. `READ gitnexus://repo/my-knowledge-blog/process/{processName}` — trace the full execution flow step by step
-4. For regressions: `gitnexus_detect_changes({scope: "compare", base_ref: "main"})` — see what your branch changed
-
-## When Refactoring
-
-- **Renaming**: MUST use `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` first. Review the preview — graph edits are safe, text_search edits need manual review. Then run with `dry_run: false`.
-- **Extracting/Splitting**: MUST run `gitnexus_context({name: "target"})` to see all incoming/outgoing refs, then `gitnexus_impact({target: "target", direction: "upstream"})` to find all external callers before moving code.
-- After any refactor: run `gitnexus_detect_changes({scope: "all"})` to verify only expected files changed.
-
-## Never Do
-
-- NEVER edit a function, class, or method without first running `gitnexus_impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `gitnexus_rename` which understands the call graph.
-- NEVER commit changes without running `gitnexus_detect_changes()` to check affected scope.
-
-## Tools Quick Reference
-
-| Tool | When to use | Command |
-|------|-------------|---------|
-| `query` | Find code by concept | `gitnexus_query({query: "auth validation"})` |
-| `context` | 360-degree view of one symbol | `gitnexus_context({name: "validateUser"})` |
-| `impact` | Blast radius before editing | `gitnexus_impact({target: "X", direction: "upstream"})` |
-| `detect_changes` | Pre-commit scope check | `gitnexus_detect_changes({scope: "staged"})` |
-| `rename` | Safe multi-file rename | `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` |
-| `cypher` | Custom graph queries | `gitnexus_cypher({query: "MATCH ..."})` |
-
-## Impact Risk Levels
-
-| Depth | Meaning | Action |
-|-------|---------|--------|
-| d=1 | WILL BREAK — direct callers/importers | MUST update these |
-| d=2 | LIKELY AFFECTED — indirect deps | Should test |
-| d=3 | MAY NEED TESTING — transitive | Test if critical path |
-
-## Resources
-
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/my-knowledge-blog/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/my-knowledge-blog/clusters` | All functional areas |
-| `gitnexus://repo/my-knowledge-blog/processes` | All execution flows |
-| `gitnexus://repo/my-knowledge-blog/process/{name}` | Step-by-step execution trace |
-
-## Self-Check Before Finishing
-
-Before completing any code modification task, verify:
-1. `gitnexus_impact` was run for all modified symbols
-2. No HIGH/CRITICAL risk warnings were ignored
-3. `gitnexus_detect_changes()` confirms changes match expected scope
-4. All d=1 (WILL BREAK) dependents were updated
-
-## Keeping the Index Fresh
-
-After committing code changes, the GitNexus index becomes stale. Re-run analyze to update it:
-
-```bash
-npx gitnexus analyze
+```
+src/
+  ├── [folder]/    # [mô tả]
+  ├── [folder]/    # [mô tả]
+  └── [folder]/    # [mô tả]
 ```
 
-If the index previously included embeddings, preserve them by adding `--embeddings`:
+## Coding Conventions
 
-```bash
-npx gitnexus analyze --embeddings
+### General
+- [Ngôn ngữ và strict mode]
+- [Functional vs OOP preference]
+- [Naming conventions: camelCase / snake_case / ...]
+- [File naming: kebab-case / PascalCase / ...]
+
+### Functions
+- Hàm nhỏ, làm một việc duy nhất (Single Responsibility)
+- Pure functions khi có thể
+- Tên hàm phải nói rõ ý định: `getUserById`, `formatCurrency`
+
+### Error Handling
+- Luôn handle errors ở boundaries (API routes, event handlers)
+- Dùng custom error types cho domain errors
+- Log errors với context đầy đủ
+
+### Comments
+- Chỉ comment khi logic không tự giải thích được
+- Không comment code đã xóa — dùng git history
+
+## Git Workflow
+
+### Branch Naming
+- `feat/[ticket-id]-short-description` — Feature mới
+- `fix/[ticket-id]-short-description` — Bug fix
+- `chore/description` — Maintenance
+- `docs/description` — Documentation
+
+### Commit Convention (Conventional Commits)
+```
+<type>(<scope>): <description>
+
+feat(auth): add OAuth2 login
+fix(cart): prevent duplicate items
+chore(deps): upgrade dependencies
 ```
 
-To check whether embeddings exist, inspect `.gitnexus/meta.json` — the `stats.embeddings` field shows the count (0 means no embeddings). **Running analyze without `--embeddings` will delete any previously generated embeddings.**
+Types: `feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `perf`, `ci`
 
-> Claude Code users: A PostToolUse hook handles this automatically after `git commit` and `git merge`.
+### PR Rules
+- PR title theo Conventional Commits format
+- Description giải thích WHY (không chỉ WHAT)
+- Pass tất cả CI checks trước khi merge
+- Cần ít nhất 1 reviewer approve
 
-## CLI
+## Testing
 
-- Re-index: `npx gitnexus analyze`
-- Check freshness: `npx gitnexus status`
-- Generate docs: `npx gitnexus wiki`
+- Unit tests cho business logic
+- Integration tests cho API endpoints
+- E2E tests cho critical user flows
+- Chạy test suite trước khi commit
 
-<!-- gitnexus:end -->
+## Environment Variables
+
+```bash
+# Required
+# DATABASE_URL=
+# API_KEY=
+
+# Optional
+# DEBUG=false
+# LOG_LEVEL=info
+```
+
+## Important Notes
+
+- [Lưu ý quan trọng 1]
+- [Lưu ý quan trọng 2]
+
+---
+
+## Agent System
+
+### Default Agent: PM
+
+**Dùng `@pm [yêu cầu]`** cho mọi task — PM là điểm giao tiếp duy nhất với user, tự routing đến sub-agent phù hợp.
+
+### Agents
+
+| Agent | Model | Vai trò |
+|-------|-------|---------|
+| `@pm` | Sonnet | **Default** — nhận mọi yêu cầu, routing, orchestrate |
+| `@explorer` | Haiku | Đọc/hiểu codebase, không edit |
+| `@coder` | Haiku | Implement feature, viết code |
+| `@spec-reviewer` | Haiku | Kiểm tra code có đúng spec không |
+| `@reviewer` | Sonnet | Review code quality |
+| `@debugger` | Sonnet | Debug khó, deep reasoning |
+| `@doc-writer` | Haiku | Viết/cập nhật documentation |
+| `@solution-architect` | Sonnet | Tư vấn kiến trúc, unblock escalations |
+
+### Commands quan trọng
+
+| Command | Dùng khi |
+|---------|----------|
+| `/bootstrap` | **Lần đầu** — phân tích project, tạo `.project-info/` |
+| `/resume` | **Mở session mới** — đọc lại context và tiếp tục |
+| `/handoff` | **Kết thúc session** — lưu lại để session sau tiếp tục |
+| `/learn` | Cuối session — trích xuất patterns vào `.project-info/patterns.md` |
+| `/parallel [tasks]` | Nhiều tasks độc lập cần chạy đồng thời |
+| `/new-standard` | Thêm standard mới vào project |
+
+### Project Manager
+
+Thư mục `.project-manager/` lưu **toàn bộ trạng thái và lịch sử project**:
+
+```
+.project-manager/
+├── status.md              ← Trạng thái tổng thể (đọc đầu tiên)
+├── sessions/latest.md     ← Context session trước (đọc khi resume)
+├── tasks/                 ← backlog / in-progress / done
+├── logs/                  ← Activity logs theo ngày
+└── knowledge/             ← decisions, blockers, context
+```
+
+**Quy tắc bắt buộc cho agents:**
+- Khi nhận task → ghi vào `tasks/in-progress.md`
+- Khi xong task → move sang `tasks/done.md`, cập nhật `status.md`
+- Khi có quyết định kỹ thuật quan trọng → ghi vào `knowledge/decisions.md`
+- Khi gặp blocker → ghi vào `knowledge/blockers.md`
+- Cuối session → chạy `/handoff`
+
+### Tools & Guides
+
+- **GitNexus MCP**: xem `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` — graph search, impact analysis, rename
+- **Learned patterns**: xem `.project-info/patterns.md` — áp dụng khi implement
+
+---
+
+*Template version: 1.0 | Cập nhật file này khi project thay đổi*
