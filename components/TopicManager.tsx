@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   DndContext,
   closestCenter,
@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 
 type TopicManagerProps = {
   topics: Topic[];
-  onAdd: (label: string) => void;
+  onAdd: (label: string, color?: string) => void;
   onRename: (id: string, newLabel: string) => void;
   onDelete: (id: string) => void;
   onReorder: (reorderedTopics: Topic[]) => void;
@@ -84,6 +84,7 @@ function SortableTopicRow({
       className="flex items-center gap-3 rounded-lg border border-border bg-card p-3"
     >
       <button
+        type="button"
         {...attributes}
         {...listeners}
         className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
@@ -153,25 +154,15 @@ export default function TopicManager({
   onDelete,
   onReorder,
 }: TopicManagerProps) {
-  const [reorderedItems, setReorderedItems] = useState<Topic[] | null>(null);
+  const [items, setItems] = useState<Topic[]>(topics);
   const [newLabel, setNewLabel] = useState("");
-  const prevTopicsRef = useRef(topics);
+  const [newColor, setNewColor] = useState("#6366f1");
+
+  useEffect(() => {
+    setItems(topics);
+  }, [topics]);
 
   const sensors = useSensors(useSensor(PointerSensor));
-
-  // Derive items: use local reorder if topics prop hasn't changed, else use topics
-  const items = useMemo(() => {
-    const topicsChanged = prevTopicsRef.current !== topics;
-    prevTopicsRef.current = topics;
-    const base = topicsChanged ? topics : (reorderedItems ?? topics);
-    const seen = new Set<string>();
-    return base.filter((t) => {
-      if (seen.has(t.id)) return false;
-      seen.add(t.id);
-      return true;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topics]);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -179,7 +170,7 @@ export default function TopicManager({
     const oldIndex = items.findIndex((t) => t.id === active.id);
     const newIndex = items.findIndex((t) => t.id === over.id);
     const reordered = arrayMove(items, oldIndex, newIndex);
-    setReorderedItems(reordered);
+    setItems(reordered);
     onReorder(reordered);
   };
 
@@ -194,13 +185,21 @@ export default function TopicManager({
       alert(`Topic "${trimmed}" đã tồn tại.`);
       return;
     }
-    onAdd(trimmed);
+    onAdd(trimmed, newColor);
     setNewLabel("");
+    setNewColor("#6366f1");
   };
 
   return (
     <div className="space-y-4">
       <form onSubmit={handleAdd} className="flex gap-2">
+        <input
+          type="color"
+          value={newColor}
+          onChange={(e) => setNewColor(e.target.value)}
+          className="h-9 w-9 shrink-0 cursor-pointer rounded-md border border-input p-0.5"
+          title="Chọn màu"
+        />
         <Input
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
@@ -226,7 +225,7 @@ export default function TopicManager({
             <ul className="space-y-2">
               {items.map((topic) => (
                 <SortableTopicRow
-                  key={`${topic.id}-${topic.label}`}
+                  key={topic.id}
                   topic={topic}
                   allTopics={items}
                   onRename={onRename}

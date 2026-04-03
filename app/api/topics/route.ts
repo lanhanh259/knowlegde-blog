@@ -11,9 +11,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { label } = await req.json();
+    const { label, color } = await req.json();
     if (!label) return NextResponse.json({ error: "label required" }, { status: 400 });
-    const topic = createTopic(label);
+    const topic = createTopic({ label, color });
     return NextResponse.json(topic, { status: 201 });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 400 });

@@ -10,15 +10,15 @@ export function useTopics(initialTopics: Topic[]) {
   const router = useRouter();
   const [topics, setTopics] = useState<Topic[]>(initialTopics);
 
-  const add = async (label: string) => {
+  const add = async (label: string, color?: string) => {
     const tempId = `__temp__${Date.now()}`;
-    const optimistic: Topic = { id: tempId, label, order: topics.length };
+    const optimistic: Topic = { id: tempId, label, color, order: topics.length };
     setTopics((prev) => [...prev, optimistic]);
 
     const res = await fetch("/api/topics", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ label }),
+      body: JSON.stringify({ label, color }),
     });
 
     if (!res.ok) {
@@ -32,7 +32,11 @@ export function useTopics(initialTopics: Topic[]) {
   };
 
   const rename = async (id: string, newLabel: string) => {
-    setTopics((prev) => prev.map((t) => (t.id === id ? { ...t, label: newLabel } : t)));
+    let snapshot: Topic[] = topics;
+    setTopics((prev) => {
+      snapshot = prev;
+      return prev.map((t) => (t.id === id ? { ...t, label: newLabel } : t));
+    });
 
     const res = await fetch(`/api/topics/${id}`, {
       method: "PUT",
@@ -41,7 +45,7 @@ export function useTopics(initialTopics: Topic[]) {
     });
 
     if (!res.ok) {
-      router.refresh();
+      setTopics(snapshot);
       return;
     }
 
@@ -51,8 +55,11 @@ export function useTopics(initialTopics: Topic[]) {
   };
 
   const remove = async (id: string) => {
-    const snapshot = topics;
-    setTopics((prev) => prev.filter((t) => t.id !== id));
+    let snapshot: Topic[] = topics;
+    setTopics((prev) => {
+      snapshot = prev;
+      return prev.filter((t) => t.id !== id);
+    });
 
     const res = await fetch(`/api/topics/${id}`, { method: "DELETE" });
     if (!res.ok) {
@@ -63,12 +70,19 @@ export function useTopics(initialTopics: Topic[]) {
   };
 
   const reorder = async (reordered: Topic[]) => {
+    const snapshot = topics;
     setTopics(reordered);
-    await fetch("/api/topics/reorder", {
+
+    const res = await fetch("/api/topics/reorder", {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify({ ids: reordered.map((t) => t.id) }),
     });
+
+    if (!res.ok) {
+      setTopics(snapshot);
+      return;
+    }
     router.refresh();
   };
 

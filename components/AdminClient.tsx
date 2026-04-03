@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import type { Post, Topic } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -34,11 +34,15 @@ export default function AdminClient({ posts: initialPosts, topics: initialTopics
 
   const { topics, add: handleAddTopic, rename: handleRenameTopic, remove: handleDeleteTopic, reorder: handleReorderTopics } = useTopics(initialTopics);
 
-  const topicMap = Object.fromEntries(topics.map((t) => [t.id, t]));
+  const topicMap = useMemo(
+    () => Object.fromEntries(topics.map((t) => [t.id, t])),
+    [topics]
+  );
 
   // --- Posts ---
   const handleCreatePost = async (data: Omit<Post, "id" | "createdAt">) => {
     const res = await fetch("/api/posts", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(data) });
+    if (!res.ok) { console.error("Failed to create post"); return; }
     const created: Post = await res.json();
     setPosts((prev) => [created, ...prev]);
     router.refresh();
@@ -47,6 +51,7 @@ export default function AdminClient({ posts: initialPosts, topics: initialTopics
   const handleUpdatePost = async (data: Omit<Post, "id" | "createdAt">) => {
     if (!editingPost) return;
     const res = await fetch(`/api/posts/${editingPost.id}`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(data) });
+    if (!res.ok) { console.error("Failed to update post"); return; }
     const updated: Post = await res.json();
     setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     router.refresh();
@@ -54,7 +59,8 @@ export default function AdminClient({ posts: initialPosts, topics: initialTopics
 
   const handleDeletePost = async (id: string, title: string) => {
     if (!window.confirm(`Xóa bài "${title}"?`)) return;
-    await fetch(`/api/posts/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/posts/${id}`, { method: "DELETE" });
+    if (!res.ok) { console.error("Failed to delete post"); return; }
     setPosts((prev) => prev.filter((p) => p.id !== id));
     router.refresh();
   };

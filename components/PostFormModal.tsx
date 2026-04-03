@@ -37,9 +37,9 @@ const EMPTY: Omit<Post, "id" | "createdAt"> = {
   tags: [],
 };
 
-function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
+function Label({ children, required, htmlFor }: { children: React.ReactNode; required?: boolean; htmlFor?: string }) {
   return (
-    <label className="mb-1.5 block text-sm font-medium text-foreground">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-foreground">
       {children}
       {required && <span className="ml-1 text-destructive">*</span>}
     </label>
@@ -70,15 +70,24 @@ export default function PostFormModal({
       });
       setTagsInput((initialData?.tags ?? []).join(", "));
     }
-  }, [isOpen, initialData, topics]);
+  }, [isOpen, initialData]);
 
   const set = (field: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [field]: value }));
 
+  const isContentEmpty =
+    !form.content ||
+    form.content === "<p></p>" ||
+    form.content.replace(/<[^>]*>/g, "").trim() === "";
+  const isFormValid = form.title.trim() !== "" && !isContentEmpty && form.topic !== "";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.content.trim() || !form.topic) return;
-    const tags = tagsInput.split(",").map((t) => t.trim()).filter(Boolean);
+    if (!isFormValid) return;
+    const tags = tagsInput
+      .split(",")
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
     setSaving(true);
     try {
       await onSubmit({ ...form, tags });
@@ -98,8 +107,9 @@ export default function PostFormModal({
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Title */}
           <div>
-            <Label required>Tiêu đề</Label>
+            <Label required htmlFor="post-title">Tiêu đề</Label>
             <Input
+              id="post-title"
               value={form.title}
               onChange={(e) => set("title", e.target.value)}
               required
@@ -109,13 +119,13 @@ export default function PostFormModal({
 
           {/* Topic */}
           <div>
-            <Label required>Topic</Label>
+            <Label required htmlFor="post-topic">Topic</Label>
             <Select
               value={form.topic}
               onValueChange={(v) => set("topic", v)}
               required
             >
-              <SelectTrigger>
+              <SelectTrigger id="post-topic">
                 <SelectValue placeholder="-- Chọn topic --" />
               </SelectTrigger>
               <SelectContent>
@@ -130,11 +140,12 @@ export default function PostFormModal({
 
           {/* Tags */}
           <div>
-            <Label>
+            <Label htmlFor="post-tags">
               Tags{" "}
               <span className="text-xs text-muted-foreground font-normal">(cách nhau bằng dấu phẩy)</span>
             </Label>
             <Input
+              id="post-tags"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="react, hooks, performance"
@@ -143,11 +154,12 @@ export default function PostFormModal({
 
           {/* Summary */}
           <div>
-            <Label>
+            <Label htmlFor="post-summary">
               Tóm tắt{" "}
               <span className="text-xs text-muted-foreground font-normal">(optional)</span>
             </Label>
             <Textarea
+              id="post-summary"
               value={form.summary}
               onChange={(e) => set("summary", e.target.value)}
               rows={2}
@@ -158,7 +170,7 @@ export default function PostFormModal({
 
           {/* Content */}
           <div>
-            <Label required>Nội dung</Label>
+            <Label required htmlFor="post-content">Nội dung</Label>
             <TiptapEditor
               value={form.content}
               onChange={(html) => set("content", html)}
@@ -169,7 +181,7 @@ export default function PostFormModal({
             <Button type="button" variant="outline" onClick={onClose}>
               Hủy
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || !isFormValid}>
               {saving ? "Đang lưu..." : "Lưu"}
             </Button>
           </DialogFooter>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -8,7 +9,16 @@ import Color from "@tiptap/extension-color";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Link2, ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type TiptapEditorProps = {
@@ -44,7 +54,16 @@ function ToolbarButton({
   );
 }
 
+type UrlDialog = { open: boolean; mode: "link" | "image"; value: string; error: string };
+
 export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
+  const [urlDialog, setUrlDialog] = useState<UrlDialog>({
+    open: false,
+    mode: "link",
+    value: "",
+    error: "",
+  });
+
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -65,25 +84,36 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
     },
   });
 
+  useEffect(() => {
+    if (editor && value !== editor.getHTML()) {
+      editor.commands.setContent(value, false);
+    }
+  }, [value, editor]);
+
   if (!editor) return null;
 
-  const addImage = () => {
-    const url = window.prompt("URL ảnh:");
-    if (url) editor.chain().focus().setImage({ src: url }).run();
+  const openDialog = (mode: "link" | "image") => {
+    const current = mode === "link"
+      ? (editor.getAttributes("link").href ?? "")
+      : "";
+    setUrlDialog({ open: true, mode, value: current, error: "" });
   };
 
-  const setLink = () => {
-    const url = window.prompt("URL link:");
-    if (url === null) return;
-    if (url === "")
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-    else
-      editor
-        .chain()
-        .focus()
-        .extendMarkRange("link")
-        .setLink({ href: url })
-        .run();
+  const confirmUrl = () => {
+    const url = urlDialog.value.trim();
+    if (url !== "" && !/^https?:\/\//i.test(url)) {
+      setUrlDialog((d) => ({ ...d, error: "URL phải bắt đầu bằng https:// hoặc http://" }));
+      return;
+    }
+    if (urlDialog.mode === "image") {
+      if (url) editor.chain().focus().setImage({ src: url }).run();
+    } else {
+      if (url === "")
+        editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      else
+        editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    }
+    setUrlDialog((d) => ({ ...d, open: false, error: "" }));
   };
 
   return (
@@ -183,18 +213,55 @@ export default function TiptapEditor({ value, onChange }: TiptapEditorProps) {
         <Separator orientation="vertical" className="mx-1 h-5" />
 
         <ToolbarButton
-          onClick={setLink}
+          onClick={() => openDialog("link")}
           active={editor.isActive("link")}
           title="Link"
         >
-          🔗
+          <Link2 className="size-3.5" />
         </ToolbarButton>
-        <ToolbarButton onClick={addImage} title="Image">
-          🖼
+        <ToolbarButton onClick={() => openDialog("image")} title="Image">
+          <ImageIcon className="size-3.5" />
         </ToolbarButton>
       </div>
 
       <EditorContent editor={editor} />
+
+      <Dialog
+        open={urlDialog.open}
+        onOpenChange={(open) => setUrlDialog((d) => ({ ...d, open, error: "" }))}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {urlDialog.mode === "link" ? "Chèn link" : "Chèn ảnh"}
+            </DialogTitle>
+          </DialogHeader>
+          <Input
+            autoFocus
+            placeholder={urlDialog.mode === "link" ? "https://..." : "URL ảnh..."}
+            value={urlDialog.value}
+            onChange={(e) =>
+              setUrlDialog((d) => ({ ...d, value: e.target.value, error: "" }))
+            }
+            onKeyDown={(e) => {
+              if (e.key === "Enter") confirmUrl();
+              if (e.key === "Escape") setUrlDialog((d) => ({ ...d, open: false, error: "" }));
+            }}
+          />
+          {urlDialog.error && (
+            <p className="text-xs text-destructive mt-1">{urlDialog.error}</p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => setUrlDialog((d) => ({ ...d, open: false, error: "" }))}
+            >
+              Hủy
+            </Button>
+            <Button onClick={confirmUrl}>Xác nhận</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

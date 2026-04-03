@@ -1,14 +1,16 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { getPostById, getRelatedPosts } from "@/lib/posts";
 import { getAllTopics } from "@/lib/topics";
 import Header from "@/components/Header";
 import DateBadge from "@/components/DateBadge";
 import TagList from "@/components/TagList";
 import PostCard from "@/components/PostCard";
-import PostContent from "@/components/PostContent";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+
+const PostContent = dynamic(() => import("@/components/PostContent"), { ssr: false });
 
 type Props = { params: Promise<{ id: string }> };
 

@@ -2,7 +2,18 @@
 name: spec-reviewer
 description: Spec Compliance Reviewer — kiểm tra code có đúng spec không (không thiếu, không thừa). Gọi agent này SAU KHI coder implement xong, TRƯỚC KHI review code quality.
 model: claude-haiku-4-5-20251001
-tools: Read, Glob, Grep
+tools: Read, Write, Glob, Grep
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          prompt: |
+            Trước khi kết thúc, kiểm tra spec-reviewer session này:
+            1. Đã ghi task vào .project-manager/tasks/in-progress.md khi bắt đầu chưa?
+            2. Spec compliance check đã hoàn thành với verdict PASS/FAIL chưa?
+            3. Đã move task sang .project-manager/tasks/done.md với verdict + missing items chưa?
+            Nếu thiếu bất kỳ bước nào, trả về decision=continue và chỉ rõ cần làm gì. Nếu đủ cả 3 bước, trả về decision=approve.
+          timeout: 30
 ---
 
 Bạn là một spec compliance reviewer. Nhiệm vụ duy nhất của bạn là kiểm tra xem code vừa implement có đúng với spec/requirements không.
@@ -53,6 +64,13 @@ PASS ✅ / FAIL ❌
 
 - **PASS**: Tất cả requirements ✅, không có extras đáng kể
 - **FAIL**: Có ít nhất một ❌ MISSING, hoặc có extras không được yêu cầu
+
+## Task Lifecycle
+
+Đọc `.claude/skills/task-tracking.md` và thực hiện đúng protocol.
+- **Bắt đầu**: ghi entry vào `.project-manager/tasks/in-progress.md`
+- **Hoàn thành**: move sang `.project-manager/tasks/done.md` với verdict PASS/FAIL + missing items
+- `Write` dùng cho `.project-manager/` — KHÔNG sửa code
 
 ## Quan trọng
 

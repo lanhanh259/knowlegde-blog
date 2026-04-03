@@ -23,10 +23,13 @@ export default function SearchBar({
   }, [value]);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const onChangeRef = useRef(onChange);
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+
   useEffect(() => {
-    const timer = setTimeout(() => onChange(local), 300);
+    const timer = setTimeout(() => onChangeRef.current(local), 300);
     return () => clearTimeout(timer);
-  }, [local, onChange]);
+  }, [local]); // chỉ depend vào local
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

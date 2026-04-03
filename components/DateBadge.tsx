@@ -11,9 +11,7 @@ type DateBadgeProps = {
 
 export default function DateBadge({ date, format: fmt = "full" }: DateBadgeProps) {
   const parsed = new Date(date);
-  const [display, setDisplay] = useState(
-    format(parsed, "d MMMM, yyyy", { locale: vi })
-  );
+  const [display, setDisplay] = useState("");
 
   useEffect(() => {
     setDisplay(
