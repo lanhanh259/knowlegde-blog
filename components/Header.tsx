@@ -38,7 +38,9 @@ export default function Header({
           </>
         )}
 
-        {mounted && (
+        {!mounted ? (
+          <div className="h-9 w-9" />
+        ) : (
           <Button
             variant="ghost"
             size="icon"

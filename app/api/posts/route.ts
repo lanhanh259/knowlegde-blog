@@ -13,9 +13,15 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    if (!body.title?.trim() || !body.content || !body.topic) {
+      return NextResponse.json(
+        { error: "Missing required fields: title, content, topic" },
+        { status: 400 }
+      );
+    }
     const post = createPost(body);
     return NextResponse.json(post, { status: 201 });
-  } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

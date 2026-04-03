@@ -12,6 +12,7 @@ export default function TagList({ tags, onTagClick }: TagListProps) {
     <div className="flex flex-wrap gap-1.5">
       {tags.map((tag) => (
         <button
+          type="button"
           key={tag}
           onClick={() => onTagClick?.(tag)}
           className={`rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground transition-colors ${

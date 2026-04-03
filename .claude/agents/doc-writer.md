@@ -1,7 +1,7 @@
 ---
 name: doc-writer
 description: Documentation Writer — viết và cập nhật technical docs, API docs, READMEs, user guides, architecture docs. Gọi khi cần tạo hoặc cải thiện documentation cho code, API, hoặc hướng dẫn sử dụng.
-model: claude-haiku-4-5
+model: claude-haiku-4-5-20251001
 tools: Read, Write, Edit, Glob, Grep
 hooks:
   Stop:

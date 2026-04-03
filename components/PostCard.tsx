@@ -10,14 +10,16 @@ type PostCardProps = {
   post: Post;
   topic?: Topic;
   onClick?: () => void;
+  onTagClick?: (tag: string) => void;
 };
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, "");
 }
 
-export default function PostCard({ post, topic, onClick }: PostCardProps) {
-  const summary = post.summary ?? stripHtml(post.content).slice(0, 120) + "...";
+export default function PostCard({ post, topic, onClick, onTagClick }: PostCardProps) {
+  const raw = stripHtml(post.content);
+  const summary = post.summary ?? (raw.length > 120 ? raw.slice(0, 120) + "..." : raw);
 
   return (
     <Card
@@ -45,7 +47,11 @@ export default function PostCard({ post, topic, onClick }: PostCardProps) {
       </CardContent>
 
       <CardFooter className="flex flex-col items-start gap-2 pt-0">
-        {post.tags && post.tags.length > 0 && <TagList tags={post.tags} />}
+        {post.tags && post.tags.length > 0 && (
+          <div onClick={(e) => e.stopPropagation()}>
+            <TagList tags={post.tags} onTagClick={onTagClick} />
+          </div>
+        )}
         <DateBadge date={post.createdAt} format="full" />
       </CardFooter>
     </Card>

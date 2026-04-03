@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import type { Post, Topic } from "@/types";
 import SearchBar from "./SearchBar";
@@ -16,17 +16,27 @@ export default function HomeClient({ posts, topics }: HomeClientProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
-  const topicMap = Object.fromEntries(topics.map((t) => [t.id, t]));
+  const topicMap = useMemo(
+    () => Object.fromEntries(topics.map((t) => [t.id, t])),
+    [topics]
+  );
 
-  const filtered = posts.filter((post) => {
-    const matchesSearch = post.title
-      .toLowerCase()
-      .includes(search.toLowerCase());
-    const matchesTopic =
-      selectedTopicId === null || post.topic === selectedTopicId;
-    return matchesSearch && matchesTopic;
-  });
+  const filtered = useMemo(
+    () =>
+      posts.filter((post) => {
+        const matchesSearch = post.title
+          .toLowerCase()
+          .includes(search.toLowerCase());
+        const matchesTopic =
+          selectedTopicId === null || post.topic === selectedTopicId;
+        const matchesTag =
+          selectedTag === null || (post.tags ?? []).includes(selectedTag);
+        return matchesSearch && matchesTopic && matchesTag;
+      }),
+    [posts, search, selectedTopicId, selectedTag]
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
@@ -36,6 +46,18 @@ export default function HomeClient({ posts, topics }: HomeClientProps) {
         selectedTopicId={selectedTopicId}
         onChange={setSelectedTopicId}
       />
+
+      {selectedTag && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Tag:</span>
+          <button
+            onClick={() => setSelectedTag(null)}
+            className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/20"
+          >
+            #{selectedTag} ×
+          </button>
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <p className="text-center text-sm text-muted-foreground py-16">
@@ -49,6 +71,7 @@ export default function HomeClient({ posts, topics }: HomeClientProps) {
               post={post}
               topic={topicMap[post.topic]}
               onClick={() => router.push(`/posts/${post.id}`)}
+              onTagClick={(tag) => setSelectedTag(tag)}
             />
           ))}
         </div>
